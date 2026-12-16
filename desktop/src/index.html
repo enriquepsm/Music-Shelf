@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Shelf — Sua Biblioteca de Vinis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient room glow -->
+  <div class="room-ambient" aria-hidden="true"></div>
+
+  <!-- Top Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <span class="emblem-groove"></span>
+          <span class="emblem-label"></span>
+        </div>
+        <div class="brand-text">
+          <h1>Music Shelf</h1>
+          <p class="brand-subtitle">Biblioteca Virtual de Vinis</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="collection-counter" id="collectionCounter" title="Total de discos na prateleira">
+          <span class="counter-value" id="albumCount">0</span>
+          <span class="counter-label" id="albumCountLabel">discos</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-settings" id="openSettingsBtn" title="Configurações" aria-label="Abrir configurações">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Configurações</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="openUploadBtn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Adicionar Disco</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <section class="filter-bar" aria-label="Filtros da biblioteca">
+      <div class="filter-inner">
+        <div class="search-field">
+          <svg class="field-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="searchInput" placeholder="Buscar álbum, artista ou música..." autocomplete="off" />
+        </div>
+
+        <div class="filter-selects">
+          <label class="filter-control">
+            <span class="filter-label">Artista</span>
+            <select id="filterArtist">
+              <option value="">Todos os artistas</option>
+            </select>
+          </label>
+
+          <label class="filter-control">
+            <span class="filter-label">Ano</span>
+            <select id="filterYear">
+              <option value="">Todos os anos</option>
+            </select>
+          </label>
+
+          <label class="filter-control">
+            <span class="filter-label">Estilo</span>
+            <select id="filterGenre">
+              <option value="">Todos os estilos</option>
+            </select>
+          </label>
+
+          <button type="button" class="btn btn-ghost btn-clear-filters" id="clearFiltersBtn" hidden>
+            Limpar filtros
+          </button>
+        </div>
+      </div>
+    </section>
+  </header>
+
+  <!-- Main Shelf Area -->
+  <main class="shelf-stage" id="shelfStage">
+    <div class="shelf-wall" id="shelfWall" aria-live="polite">
+      <!-- Shelves and vinyl cards injected dynamically -->
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState" hidden>
+      <div class="empty-vinyl" aria-hidden="true">
+        <div class="empty-vinyl-label"></div>
+      </div>
+      <h2 id="emptyStateTitle">Sua prateleira está vazia</h2>
+      <p id="emptyStateDesc">Faça o upload das suas músicas e capas para montar sua coleção de discos de vinil.</p>
+      <div class="empty-actions">
+        <button type="button" class="btn btn-primary" id="emptyAddBtn">Adicionar primeiro disco</button>
+        <button type="button" class="btn btn-ghost" id="emptyResetFiltersBtn" hidden>Limpar filtros</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Mini-Player when playing while browsing shelf -->
+  <aside class="mini-player" id="miniPlayer" hidden aria-label="Reprodutor compacto">
+    <button type="button" class="mini-player-open" id="miniPlayerOpenBtn" title="Abrir vitrola">
+      <div class="mini-disc" id="miniDisc">
+        <img id="miniCover" alt="" />
+        <span class="mini-spindle"></span>
+      </div>
+      <div class="mini-meta">
+        <span class="mini-track" id="miniTrackTitle">—</span>
+        <span class="mini-album" id="miniAlbumArtist">—</span>
+      </div>
+    </button>
+    <div class="mini-controls">
+      <button type="button" class="icon-btn" id="miniPrevBtn" title="Música anterior" aria-label="Música anterior">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button type="button" class="icon-btn icon-btn-play" id="miniPlayPauseBtn" title="Pausar ou tocar" aria-label="Pausar ou tocar">
+        <svg class="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="miniNextBtn" title="Próxima música" aria-label="Próxima música">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+    </div>
+    <div class="mini-progress-track">
+      <div class="mini-progress-fill" id="miniProgressFill"></div>
+    </div>
+  </aside>
+
+  <!-- Expanded Turntable / Album View -->
+  <section class="turntable-overlay" id="turntableOverlay" aria-modal="true" role="dialog" aria-label="Vitrola e faixas do álbum" hidden>
+    <div class="turntable-backdrop" id="turntableBackdrop"></div>
+
+    <div class="turntable-shell" id="turntableShell">
+      <!-- Top Bar of Turntable View -->
+      <div class="turntable-topbar">
+        <button type="button" class="btn btn-ghost btn-back" id="closeTurntableBtn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Voltar para a prateleira</span>
+        </button>
+
+        <div class="turntable-topbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="turntableSettingsBtn" title="Configurações de reprodução e armazenamento">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Configurações</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="editAlbumBtn" title="Editar informações ou adicionar faixas">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span>Editar</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-danger-ghost" id="deleteAlbumBtn" title="Remover álbum da prateleira">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span>Remover</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Split Workspace: Left Tracklist | Right Turntable -->
+      <div class="turntable-workspace">
+        <!-- Left Panel: Album details & Tracklist -->
+        <aside class="tracklist-panel">
+          <div class="album-hero">
+            <div class="album-hero-cover">
+              <img id="playerAlbumCover" alt="Capa do álbum" />
+            </div>
+            <div class="album-hero-meta">
+              <span class="genre-pill" id="playerAlbumGenre">Estilo</span>
+              <h2 id="playerAlbumTitle">Nome do Álbum</h2>
+              <p class="album-hero-artist" id="playerAlbumArtist">Artista</p>
+              <div class="album-hero-sub">
+                <span id="playerAlbumYear">2024</span>
+                <span class="dot-sep" aria-hidden="true">•</span>
+                <span id="playerTrackCount">0 faixas</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="tracklist-header">
+            <h3>Faixas do Álbum</h3>
+            <span class="tracklist-hint">Clique duplo para tocar</span>
+          </div>
+
+          <ul class="tracklist" id="tracklist" role="listbox" aria-label="Lista de músicas do álbum">
+            <!-- Tracks injected dynamically -->
+          </ul>
+        </aside>
+
+        <!-- Right Stage: Realistic Vinyl Turntable -->
+        <div class="turntable-stage">
+          <div class="turntable-unit" id="turntableUnit">
+            <!-- Wood plinth & brushed top plate -->
+            <div class="turntable-deck">
+              <div class="deck-top-left">
+                <span class="power-led" id="powerLed" aria-hidden="true"></span>
+                <span class="deck-brand">MUSIC SHELF • SL-1200</span>
+              </div>
+
+              <div class="deck-bottom-left">
+                <span class="rpm-badge">33⅓ RPM</span>
+                <span class="playback-status-text" id="playbackStatusText">REPRODUZINDO</span>
+              </div>
+
+              <!-- Platter + Vinyl Record -->
+              <div class="platter-assembly">
+                <div class="platter-rim">
+                  <div class="platter-strobe"></div>
+                  <div class="vinyl-record" id="vinylRecord">
+                    <div class="vinyl-grooves"></div>
+                    <div class="vinyl-sheen"></div>
+                    <div class="vinyl-label">
+                      <img id="vinylLabelCover" alt="" />
+                      <div class="vinyl-label-ring"></div>
+                      <div class="vinyl-spindle"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tonearm Assembly -->
+              <div class="tonearm-assembly" id="tonearmAssembly" aria-hidden="true">
+                <div class="tonearm-base">
+                  <div class="tonearm-gimbal"></div>
+                </div>
+                <div class="tonearm-pivot">
+                  <div class="tonearm-counterweight"></div>
+                  <div class="tonearm-tube"></div>
+                  <div class="tonearm-bend"></div>
+                  <div class="tonearm-headshell">
+                    <div class="tonearm-cartridge"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tonearm Rest -->
+              <div class="tonearm-rest" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="now-playing-caption">
+            <span class="now-playing-eyebrow">Tocando agora</span>
+            <p class="now-playing-track" id="stageTrackTitle">—</p>
+          </div>
+
+          <!-- VFD Audio Frequency Spectrum Analyzer -->
+          <div class="vfd-visualizer-wrap" id="vfdVisualizerWrap" hidden aria-label="Visualizador de frequências de áudio">
+            <div class="vfd-chassis">
+              <div class="vfd-bracket vfd-bracket-left" aria-hidden="true">
+                <span class="vfd-screw"></span>
+                <span class="vfd-screw"></span>
+              </div>
+
+              <div class="vfd-main">
+                <div class="vfd-top-glass-bar" aria-hidden="true"></div>
+                <div class="vfd-bezel">
+                  <div class="vfd-side-buttons" role="group" aria-label="Modos do visualizador">
+                    <button type="button" class="vfd-hw-btn is-active" id="vfdModeBarsBtn" data-vfd-mode="bars" title="Modo Barras VFD" aria-label="Modo Barras VFD"></button>
+                    <button type="button" class="vfd-hw-btn" id="vfdModePeakBtn" data-vfd-mode="peaks" title="Modo Picos Suspensos" aria-label="Modo Picos Suspensos"></button>
+                    <button type="button" class="vfd-hw-btn" id="vfdModeMirrorBtn" data-vfd-mode="mirror" title="Modo Espelho Estéreo" aria-label="Modo Espelho Estéreo"></button>
+                  </div>
+
+                  <div class="vfd-screen">
+                    <canvas id="vfdCanvas" class="vfd-canvas"></canvas>
+                    <div class="vfd-glass-glare" aria-hidden="true"></div>
+                  </div>
+                </div>
+                <div class="vfd-bottom-glass-bar" aria-hidden="true">
+                  <span>32Hz</span>
+                  <span>125Hz</span>
+                  <span>500Hz</span>
+                  <span>2kHz</span>
+                  <span>8kHz</span>
+                  <span>16kHz</span>
+                </div>
+              </div>
+
+              <div class="vfd-bracket vfd-bracket-right" aria-hidden="true">
+                <span class="vfd-screw"></span>
+                <span class="vfd-screw"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Playback Control Bar -->
+      <footer class="player-bar">
+        <div class="player-bar-trackinfo">
+          <strong id="barTrackTitle">—</strong>
+          <span id="barAlbumArtist">—</span>
+        </div>
+
+        <div class="player-bar-center">
+          <div class="transport-controls">
+            <button type="button" class="transport-btn" id="prevTrackBtn" title="Voltar faixa (Anterior)" aria-label="Voltar faixa">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+              </svg>
+            </button>
+
+            <button type="button" class="transport-btn transport-btn-primary" id="playPauseBtn" title="Pausar / Reproduzir (Espaço)" aria-label="Pausar ou reproduzir">
+              <svg class="icon-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+              </svg>
+            </button>
+
+            <button type="button" class="transport-btn" id="nextTrackBtn" title="Avançar faixa (Próxima)" aria-label="Avançar faixa">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="progress-row">
+            <span class="time-label" id="currentTimeLabel">0:00</span>
+            <div class="progress-bar-wrap" id="progressBarWrap" role="slider" tabindex="0" aria-label="Progresso da música" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-rail">
+                <div class="progress-fill" id="progressFill"></div>
+                <div class="progress-thumb" id="progressThumb"></div>
+              </div>
+            </div>
+            <span class="time-label" id="totalTimeLabel">0:00</span>
+          </div>
+        </div>
+
+        <div class="player-bar-volume">
+          <button type="button" class="icon-btn visualizer-toggle-btn" id="visualizerToggleBtn" title="Visualizador de frequências" aria-label="Ativar visualizador de frequências" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="19" x2="4" y2="13"></line>
+              <line x1="8" y1="19" x2="8" y2="7"></line>
+              <line x1="12" y1="19" x2="12" y2="11"></line>
+              <line x1="16" y1="19" x2="16" y2="5"></line>
+              <line x1="20" y1="19" x2="20" y2="14"></line>
+            </svg>
+          </button>
+          <span class="volume-divider" aria-hidden="true"></span>
+          <button type="button" class="icon-btn" id="muteBtn" title="Silenciar" aria-label="Silenciar ou ativar som">
+            <svg class="vol-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg class="vol-off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.85" aria-label="Volume" />
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- Upload / Edit Album Modal -->
+  <div class="modal-overlay" id="uploadModal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle" hidden>
+    <div class="modal-backdrop" id="uploadModalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="uploadModalTitle">Adicionar Novo Disco</h2>
+          <p class="modal-subtitle">Envie a capa do álbum e as faixas para colocar o vinil na prateleira.</p>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="closeUploadModalBtn" aria-label="Fechar janela">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="albumForm" class="modal-body">
+        <input type="hidden" id="editAlbumId" value="" />
+
+        <div class="form-top-grid">
+          <!-- Cover Art Picker -->
+          <div class="cover-uploader">
+            <label for="coverInput" class="cover-dropzone" id="coverDropzone">
+              <img id="coverPreviewImg" alt="Prévia da capa" hidden />
+              <div class="cover-placeholder" id="coverPlaceholder">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span>Capa do Álbum</span>
+                <small>Clique ou arraste (JPG, PNG, WebP)</small>
+              </div>
+              <input type="file" id="coverInput" accept="image/*" hidden />
+            </label>
+          </div>
+
+          <!-- Metadata Fields -->
+          <div class="meta-fields">
+            <div class="form-group">
+              <label for="albumTitleInput">Nome do Álbum *</label>
+              <input type="text" id="albumTitleInput" required placeholder="Ex: Clube da Esquina" maxlength="90" />
+            </div>
+
+            <div class="form-group">
+              <label for="albumArtistInput">Artista *</label>
+              <input type="text" id="albumArtistInput" required list="artistSuggestions" placeholder="Ex: Milton Nascimento & Lô Borges" maxlength="90" />
+              <datalist id="artistSuggestions"></datalist>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="albumYearInput">Ano *</label>
+                <input type="number" id="albumYearInput" required min="1900" max="2099" placeholder="1972" />
+              </div>
+
+              <div class="form-group">
+                <label for="albumGenreInput">Estilo *</label>
+                <input type="text" id="albumGenreInput" required list="genreSuggestions" placeholder="Ex: MPB, Rock, Jazz" maxlength="40" />
+                <datalist id="genreSuggestions">
+                  <option value="MPB"></option>
+                  <option value="Bossa Nova"></option>
+                  <option value="Rock"></option>
+                  <option value="Jazz"></option>
+                  <option value="Soul & Funk"></option>
+                  <option value="Pop"></option>
+                  <option value="Hip-Hop"></option>
+                  <option value="Eletrônica"></option>
+                  <option value="Synthwave"></option>
+                  <option value="Indie"></option>
+                  <option value="Lo-Fi"></option>
+                  <option value="Samba"></option>
+                  <option value="Clássica"></option>
+                </datalist>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audio Files Dropzone -->
+        <div class="tracks-uploader">
+          <div class="tracks-uploader-header">
+            <label>Músicas do Álbum *</label>
+            <span class="tracks-count-badge" id="draftTrackCount">0 faixas selecionadas</span>
+          </div>
+
+          <label for="tracksInput" class="tracks-dropzone" id="tracksDropzone">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+            <div>
+              <strong>Selecione ou arraste os arquivos de áudio</strong>
+              <span>MP3, WAV, OGG, FLAC, M4A — você pode enviar várias faixas de uma vez</span>
+            </div>
+            <input type="file" id="tracksInput" accept="audio/*" multiple hidden />
+          </label>
+
+          <ul class="draft-tracklist" id="draftTracklist"></ul>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelUploadBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="saveAlbumBtn">
+            Colocar na Prateleira
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="modal-backdrop" id="settingsModalBackdrop"></div>
+    <div class="modal-card settings-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Configurações</h2>
+          <p class="modal-subtitle">Gerencie as preferências e o armazenamento local do Music Shelf.</p>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="closeSettingsModalBtn" aria-label="Fechar configurações">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-layout">
+        <!-- Left Sidebar Tabs -->
+        <nav class="settings-nav" role="tablist" aria-label="Seções de configurações">
+          <button type="button" class="settings-tab is-active" id="tabBtnPlayback" role="tab" aria-selected="true" aria-controls="settingsPanelPlayback" data-settings-tab="playback">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="10 8 16 12 10 16 10 8"></polygon>
+            </svg>
+            <span>Reprodução</span>
+          </button>
+
+          <button type="button" class="settings-tab" id="tabBtnStorage" role="tab" aria-selected="false" aria-controls="settingsPanelStorage" data-settings-tab="storage">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+            <span>Armazenamento</span>
+          </button>
+        </nav>
+
+        <!-- Right Content Panels -->
+        <div class="settings-content">
+          <!-- Tab 1: Playback Settings -->
+          <section class="settings-panel" id="settingsPanelPlayback" role="tabpanel" aria-labelledby="tabBtnPlayback">
+            <div class="settings-panel-header">
+              <h3>Configurações de Reprodução</h3>
+              <p>Escolha a saída de áudio e personalize a assinatura sonora da sua vitrola.</p>
+            </div>
+
+            <!-- 1. Audio Output Device -->
+            <div class="settings-card">
+              <div class="settings-card-row">
+                <div class="settings-card-label">
+                  <h4>Dispositivo de saída</h4>
+                  <p id="outputDeviceHint">Selecione em qual fone ou caixa de som o Music Shelf deve tocar.</p>
+                </div>
+                <div class="output-device-controls">
+                  <select id="outputDeviceSelect" class="settings-select" aria-label="Dispositivo de saída de áudio">
+                    <option value="">Padrão do sistema</option>
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm" id="chooseOutputDeviceBtn" title="Buscar ou selecionar dispositivo de saída">
+                    Selecionar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 6-Band Parametric Equalizer (Spotify-inspired, Music Shelf theme) -->
+            <div class="eq-section">
+              <div class="eq-header-bar">
+                <div class="eq-header-title">
+                  <h4>Equalizador</h4>
+                  <span class="eq-status-pill" id="eqStatusPill">Desativado</span>
+                </div>
+                <label class="toggle-switch" title="Ativar ou desativar equalizador">
+                  <input type="checkbox" id="eqEnabledToggle" aria-label="Ativar equalizador" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="eq-card is-disabled" id="eqCard">
+                <div class="eq-toolbar">
+                  <div class="eq-preset-group">
+                    <label for="eqPresetSelect" class="eq-preset-label">Predefinições</label>
+                    <select id="eqPresetSelect" class="settings-select eq-preset-select"></select>
+                    <button type="button" class="icon-btn eq-delete-preset-btn" id="eqDeletePresetBtn" title="Excluir predefinição salva" aria-label="Excluir predefinição salva" hidden>
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <button type="button" class="btn-text-action" id="eqSavePresetBtn">
+                    Salvar predefinição
+                  </button>
+                </div>
+
+                <!-- Inline Save Preset Bar -->
+                <div class="eq-save-bar" id="eqSaveBar" hidden>
+                  <input type="text" id="eqPresetNameInput" class="eq-preset-name-input" placeholder="Nome da predefinição (ex: Vinil Noturno)" maxlength="36" autocomplete="off" />
+                  <button type="button" class="btn btn-primary btn-sm" id="eqConfirmSaveBtn">Salvar</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="eqCancelSaveBtn">Cancelar</button>
+                </div>
+
+                <!-- Interactive 6-Band Curve Graph -->
+                <div class="eq-graph-area">
+                  <div class="eq-db-axis" aria-hidden="true">
+                    <span>+12dB</span>
+                    <span class="eq-db-zero">0dB</span>
+                    <span>-12dB</span>
+                  </div>
+
+                  <div class="eq-graph-stage" id="eqGraphStage">
+                    <svg class="eq-svg" id="eqSvg" viewBox="0 0 600 190" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="eqAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#e5a147" stop-opacity="0.46"></stop>
+                          <stop offset="72%" stop-color="#c97b28" stop-opacity="0.14"></stop>
+                          <stop offset="100%" stop-color="#e5a147" stop-opacity="0.0"></stop>
+                        </linearGradient>
+                      </defs>
+                      <!-- Horizontal 0dB center line -->
+                      <line class="eq-zero-line" x1="0" y1="95" x2="600" y2="95"></line>
+                      <!-- 6 vertical band guide lines -->
+                      <g class="eq-grid-lines" id="eqGridLines"></g>
+                      <!-- Smooth filled area under curve -->
+                      <path class="eq-curve-fill" id="eqCurveFill" d=""></path>
+                      <!-- Smooth glowing curve stroke -->
+                      <path class="eq-curve-stroke" id="eqCurveStroke" d=""></path>
+                    </svg>
+
+                    <!-- Interactive band handles positioned via CSS percentages -->
+                    <div class="eq-handles-layer" id="eqHandlesLayer"></div>
+
+                    <!-- Live dB tooltip while dragging -->
+                    <div class="eq-drag-tooltip" id="eqDragTooltip" hidden>0.0 dB</div>
+                  </div>
+                </div>
+
+                <div class="eq-freq-labels" aria-hidden="true">
+                  <span>60Hz</span>
+                  <span>150Hz</span>
+                  <span>400Hz</span>
+                  <span>1KHz</span>
+                  <span>2.4KHz</span>
+                  <span>15KHz</span>
+                </div>
+
+                <div class="eq-footer">
+                  <span class="eq-tip">Arraste os pontos ou dê clique duplo para zerar uma banda</span>
+                  <button type="button" class="btn btn-ghost btn-sm eq-reset-btn" id="eqResetBtn">
+                    Redefinir
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Tab 2: Storage Usage -->
+          <section class="settings-panel" id="settingsPanelStorage" role="tabpanel" aria-labelledby="tabBtnStorage" hidden>
+            <div class="settings-panel-header">
+              <h3 id="storagePanelTitle">Armazenamento Interno</h3>
+              <p id="storagePanelDesc">Consumo dos discos, capas e arquivos salvos localmente no navegador.</p>
+            </div>
+
+            <!-- Desktop Library Folder Selector (shown only in Tauri app) -->
+            <div class="desktop-folder-card" id="desktopFolderCard" hidden>
+              <div class="desktop-folder-header">
+                <span class="storage-metric-label">Pasta da biblioteca no Windows</span>
+                <span class="storage-quota-badge" id="desktopFolderBadge">Pasta padrão</span>
+              </div>
+              <div class="desktop-folder-path" id="desktopLibraryPath" title="">—</div>
+              <div class="desktop-folder-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="chooseLibraryFolderBtn">
+                  Escolher pasta...
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="openLibraryFolderBtn">
+                  Abrir no Explorer
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="resetLibraryFolderBtn" hidden>
+                  Usar padrão
+                </button>
+              </div>
+            </div>
+
+            <div class="storage-summary-card">
+              <div class="storage-main-metric">
+                <div>
+                  <span class="storage-metric-label">Consumo da página</span>
+                  <strong class="storage-metric-value" id="storageTotalUsed">Calculando...</strong>
+                </div>
+                <span class="storage-quota-badge" id="storageQuotaLabel">—</span>
+              </div>
+
+              <div class="storage-bar-track" aria-hidden="true">
+                <div class="storage-bar-fill" id="storageBarFill"></div>
+              </div>
+
+              <div class="storage-stats-grid">
+                <div class="storage-stat">
+                  <span class="storage-stat-label">Músicas (áudio)</span>
+                  <strong class="storage-stat-val" id="storageAudioSize">0 KB</strong>
+                </div>
+                <div class="storage-stat">
+                  <span class="storage-stat-label">Capas dos álbuns</span>
+                  <strong class="storage-stat-val" id="storageCoverSize">0 KB</strong>
+                </div>
+                <div class="storage-stat">
+                  <span class="storage-stat-label">Total na coleção</span>
+                  <strong class="storage-stat-val" id="storageItemCounts">0 discos • 0 faixas</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="storage-albums-section" id="storageAlbumsSection" hidden>
+              <h4>Uso por disco</h4>
+              <ul class="storage-album-list" id="storageAlbumList"></ul>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Hidden HTML5 Audio Elements (Dual-Deck for Gapless Playback) -->
+  <audio id="audioEngine" preload="auto" crossorigin="anonymous"></audio>
+  <audio id="audioEngineNext" preload="auto" crossorigin="anonymous"></audio>
+
+  <script src="db.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

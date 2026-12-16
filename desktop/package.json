@@ -1,0 +1,14 @@
+{
+  "name": "music-shelf-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Music Shelf — Desktop Hi-Fi Vinyl Player (Tauri v2)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

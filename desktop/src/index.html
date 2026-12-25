@@ -555,6 +555,20 @@
               </div>
             </div>
 
+            <!-- 1.5. Autoplay on Album Click -->
+            <div class="settings-card">
+              <div class="settings-card-row">
+                <div class="settings-card-label">
+                  <h4>Reprodução automática</h4>
+                  <p>Inicia a música automaticamente ao clicar em um álbum na prateleira.</p>
+                </div>
+                <label class="toggle-switch" title="Ativar ou desativar reprodução automática ao clicar em um álbum">
+                  <input type="checkbox" id="autoplayAlbumToggle" aria-label="Reprodução automática ao clicar em um álbum" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
             <!-- 2. 6-Band Parametric Equalizer (Spotify-inspired, Music Shelf theme) -->
             <div class="eq-section">
               <div class="eq-header-bar">
@@ -711,6 +725,113 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Expanded Album Cover Lightbox -->
+  <div class="cover-lightbox-overlay" id="coverLightboxModal" role="dialog" aria-modal="true" aria-label="Capa do álbum ampliada" hidden>
+    <div class="cover-lightbox-backdrop" id="coverLightboxBackdrop"></div>
+    <div class="cover-lightbox-content">
+      <button type="button" class="icon-btn cover-lightbox-close" id="closeCoverLightboxBtn" aria-label="Fechar capa ampliada">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <img id="coverLightboxImg" class="cover-lightbox-img" src="" alt="" />
+      <div class="cover-lightbox-caption">
+        <strong id="coverLightboxTitle"></strong>
+        <span id="coverLightboxArtist"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Track Properties Modal (Right-click on a track inside an album) -->
+  <div class="modal-overlay track-props-overlay" id="trackPropertiesModal" role="dialog" aria-modal="true" aria-labelledby="trackPropsTitle" hidden>
+    <div class="modal-backdrop" id="trackPropsBackdrop"></div>
+    <div class="modal-dialog track-props-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="track-props-kicker">Propriedades da Faixa</span>
+          <h2 id="trackPropsTitle">—</h2>
+          <p class="track-props-subtitle" id="trackPropsSubtitle">—</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeTrackPropsBtn" aria-label="Fechar propriedades da faixa">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="track-props-body">
+        <div class="track-props-grid">
+          <div class="track-prop-card">
+            <span class="track-prop-label">Tipo de arquivo</span>
+            <strong class="track-prop-value" id="trackPropFileType">—</strong>
+          </div>
+          <div class="track-prop-card">
+            <span class="track-prop-label">Tamanho</span>
+            <strong class="track-prop-value track-prop-mono" id="trackPropFileSize">—</strong>
+          </div>
+          <div class="track-prop-card">
+            <span class="track-prop-label">Data que foi adicionado</span>
+            <strong class="track-prop-value" id="trackPropAddedDate">—</strong>
+          </div>
+          <div class="track-prop-card">
+            <span class="track-prop-label">Taxa de bits</span>
+            <strong class="track-prop-value track-prop-mono" id="trackPropBitrate">—</strong>
+          </div>
+          <div class="track-prop-card">
+            <span class="track-prop-label">Taxa de amostragem</span>
+            <strong class="track-prop-value track-prop-mono" id="trackPropSampleRate">—</strong>
+          </div>
+          <div class="track-prop-card">
+            <span class="track-prop-label">Canais</span>
+            <strong class="track-prop-value" id="trackPropChannels">—</strong>
+          </div>
+        </div>
+
+        <div class="track-prop-path-card">
+          <div class="track-prop-path-header">
+            <span class="track-prop-label">Local onde foi salvo</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="revealTrackFileBtn" hidden>
+              Mostrar no Explorer
+            </button>
+          </div>
+          <div class="track-prop-path-value" id="trackPropFilePath">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Right-Click Context Menu for Vinyl Albums -->
+  <div class="album-context-menu" id="albumContextMenu" role="menu" hidden>
+    <div class="ctx-menu-header">
+      <strong id="ctxMenuTitle">Álbum</strong>
+      <span id="ctxMenuArtist">Artista</span>
+    </div>
+    <button type="button" class="ctx-menu-item" id="ctxOpenAlbumBtn" role="menuitem">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon>
+      </svg>
+      <span>Abrir na vitrola</span>
+    </button>
+    <button type="button" class="ctx-menu-item" id="ctxEditAlbumBtn" role="menuitem">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+      </svg>
+      <span>Editar disco</span>
+    </button>
+    <div class="ctx-menu-divider" role="separator"></div>
+    <button type="button" class="ctx-menu-item ctx-menu-item-danger" id="ctxDeleteAlbumBtn" role="menuitem">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+      </svg>
+      <span>Remover disco</span>
+    </button>
   </div>
 
   <!-- Toast feedback container -->

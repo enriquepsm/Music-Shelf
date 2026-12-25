@@ -1,8 +1,13 @@
+mod windows_media;
+
+use lofty::file::{AudioFile, FileType, TaggedFileExt};
+use lofty::probe::Probe;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::UNIX_EPOCH;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 
@@ -334,10 +339,205 @@ fn set_meta_value(app: AppHandle, key: String, value: Value) -> Result<(), Strin
     fs::write(&path, raw).map_err(|e| format!("Erro ao salvar meta.json: {e}"))
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TrackPropertiesResponse {
+    file_type: String,
+    file_path: String,
+    file_size: u64,
+    added_timestamp_ms: Option<u64>,
+    bitrate_kbps: Option<u32>,
+    sample_rate_hz: Option<u32>,
+    channels: Option<u8>,
+    duration_secs: Option<f64>,
+}
+
+fn format_file_type(ft: FileType, ext_fallback: &str) -> String {
+    match ft {
+        FileType::Flac => "FLAC (Áudio sem perda)".to_string(),
+        FileType::Mpeg => "MP3 (MPEG Audio)".to_string(),
+        FileType::Wav => "WAV (Áudio PCM)".to_string(),
+        FileType::Mp4 => "M4A / MP4 (AAC / ALAC)".to_string(),
+        FileType::Vorbis => "OGG (Vorbis)".to_string(),
+        FileType::Opus => "OPUS (Ogg Opus)".to_string(),
+        FileType::Aiff => "AIFF (Áudio sem perda)".to_string(),
+        FileType::Aac => "AAC (Advanced Audio Coding)".to_string(),
+        FileType::WavPack => "WavPack (WV)".to_string(),
+        FileType::Ape => "APE (Monkey's Audio)".to_string(),
+        _ => {
+            if ext_fallback.is_empty() {
+                "Arquivo de Áudio".to_string()
+            } else {
+                ext_fallback.to_uppercase()
+            }
+        }
+    }
+}
+
+#[tauri::command]
+async fn get_track_properties(path: String) -> Result<TrackPropertiesResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let p = PathBuf::from(&path);
+        if !p.exists() {
+            return Err("Arquivo de áudio não encontrado no disco.".to_string());
+        }
+
+        let meta = fs::metadata(&p).map_err(|e| format!("Erro ao ler metadados do arquivo: {e}"))?;
+        let file_size = meta.len();
+
+        let added_timestamp_ms = meta
+            .created()
+            .or_else(|_| meta.modified())
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_millis() as u64);
+
+        let ext = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_lowercase();
+
+        let mut file_type = if ext.is_empty() {
+            "Arquivo de Áudio".to_string()
+        } else {
+            ext.to_uppercase()
+        };
+        let mut bitrate_kbps: Option<u32> = None;
+        let mut sample_rate_hz: Option<u32> = None;
+        let mut channels: Option<u8> = None;
+        let mut duration_secs: Option<f64> = None;
+
+        if let Ok(probe) = Probe::open(&p) {
+            if let Ok(tagged) = probe.read() {
+                file_type = format_file_type(tagged.file_type(), &ext);
+                let props = tagged.properties();
+                bitrate_kbps = props.audio_bitrate().or_else(|| props.overall_bitrate());
+                sample_rate_hz = props.sample_rate();
+                channels = props.channels();
+                let dur = props.duration().as_secs_f64();
+                if dur > 0.0 {
+                    duration_secs = Some(dur);
+                }
+            }
+        }
+
+        Ok(TrackPropertiesResponse {
+            file_type,
+            file_path: p.to_string_lossy().to_string(),
+            file_size,
+            added_timestamp_ms,
+            bitrate_kbps,
+            sample_rate_hz,
+            channels,
+            duration_secs,
+        })
+    })
+    .await
+    .map_err(|e| format!("Erro interno ao ler propriedades da faixa: {e}"))?
+}
+
+#[tauri::command]
+fn reveal_file_in_explorer(path: String) -> Result<(), String> {
+    let p = PathBuf::from(&path);
+    #[cfg(target_os = "windows")]
+    {
+        if p.exists() {
+            std::process::Command::new("explorer")
+                .arg(format!("/select,{}", p.to_string_lossy()))
+                .spawn()
+                .map_err(|e| format!("Não foi possível abrir o Explorer: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+extern "system" {
+    fn SetThreadExecutionState(esFlags: u32) -> u32;
+}
+
+#[cfg(target_os = "windows")]
+fn sleep_guard_sender() -> &'static std::sync::mpsc::Sender<bool> {
+    use std::sync::{mpsc, OnceLock};
+    use std::time::Duration;
+
+    static SENDER: OnceLock<mpsc::Sender<bool>> = OnceLock::new();
+    SENDER.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<bool>();
+        std::thread::spawn(move || {
+            const ES_CONTINUOUS: u32 = 0x8000_0000;
+            const ES_SYSTEM_REQUIRED: u32 = 0x0000_0001;
+            const ES_AWAYMODE_REQUIRED: u32 = 0x0000_0040;
+
+            let mut preventing = false;
+            loop {
+                let msg = if preventing {
+                    match rx.recv_timeout(Duration::from_secs(30)) {
+                        Ok(val) => Some(val),
+                        Err(mpsc::RecvTimeoutError::Timeout) => None,
+                        Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                    }
+                } else {
+                    match rx.recv() {
+                        Ok(val) => Some(val),
+                        Err(_) => break,
+                    }
+                };
+
+                if let Some(val) = msg {
+                    preventing = val;
+                }
+
+                unsafe {
+                    if preventing {
+                        SetThreadExecutionState(
+                            ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_AWAYMODE_REQUIRED,
+                        );
+                    } else {
+                        SetThreadExecutionState(ES_CONTINUOUS);
+                    }
+                }
+            }
+
+            unsafe {
+                SetThreadExecutionState(ES_CONTINUOUS);
+            }
+        });
+        tx
+    })
+}
+
+#[tauri::command]
+fn set_prevent_sleep(prevent: bool) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        sleep_guard_sender()
+            .send(prevent)
+            .map_err(|e| format!("Falha ao atualizar prevenção de suspensão: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = prevent;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_taskbar_playing(app: AppHandle, playing: bool) -> Result<(), String> {
+    windows_media::update_taskbar_play_state(&app, playing);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    windows_media::register_app_user_model_id();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            windows_media::init_taskbar_buttons(app.handle());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_library_config,
             set_library_dir,
@@ -348,7 +548,11 @@ pub fn run() {
             save_album_meta,
             delete_album_folder,
             get_meta_value,
-            set_meta_value
+            set_meta_value,
+            set_prevent_sleep,
+            set_taskbar_playing,
+            get_track_properties,
+            reveal_file_in_explorer
         ])
         .run(tauri::generate_context!())
         .expect("error while running Music Shelf");
